@@ -1,11 +1,3 @@
-const presetRows = [
-  [2004, 0.196], [2005, 0.28], [2006, 0.38], [2007, 0.83], [2008, 0.51],
-  [2009, 0.46], [2010, 0.39], [2011, 0.36], [2012, 0.32], [2013, 0.39],
-  [2014, 0.48], [2015, 0.56], [2016, 1.78], [2017, 4.82], [2018, 3.36],
-  [2019, 5.88], [2020, 13.05], [2021, 29.37], [2022, 14.61], [2023, 49.52],
-  [2024, 120.89]
-];
-
 const episodeLibrary = [
   ['NVDA', '英伟达 NVIDIA'], ['AAPL', '苹果 Apple'], ['MSFT', '微软 Microsoft'], ['AMZN', '亚马逊 Amazon'],
   ['GOOGL', '谷歌 Alphabet'], ['META', 'Meta Platforms'], ['TSLA', '特斯拉 Tesla'], ['NFLX', '奈飞 Netflix'],
@@ -61,7 +53,7 @@ const elements = {
 };
 
 const ctx = elements.canvas.getContext('2d');
-let rows = presetRows.map(([date, price]) => ({ date: String(date), price }));
+let rows = generateSyntheticRowsFromYear(new Date().getFullYear() - 20);
 let rawRows = rows;
 let animationFrame = 0;
 let playStart = 0;
@@ -848,7 +840,7 @@ function applyRows(nextRows) {
 
 function applyStartYearFilter({ resetStartYear = false } = {}) {
   const firstYear = getYearValue(rawRows[0].date);
-  if (resetStartYear) elements.startYear.value = firstYear || elements.startYear.value;
+  if (resetStartYear) elements.startYear.value = firstYear || '';
   const selectedYear = Number(elements.startYear.value) || firstYear;
   const filteredRows = rawRows.filter(item => getYearValue(item.date) >= selectedYear);
   rows = filteredRows.length >= 2 ? filteredRows : rawRows;
@@ -923,7 +915,11 @@ function loadEpisode(index) {
 }
 
 function generateSyntheticRows() {
-  const startYear = Number(elements.startYear.value) || 2004;
+  const startYear = Number(elements.startYear.value) || new Date().getFullYear() - 20;
+  return generateSyntheticRowsFromYear(startYear);
+}
+
+function generateSyntheticRowsFromYear(startYear) {
   const currentYear = new Date().getFullYear();
   const count = Math.max(3, currentYear - startYear + 1);
   let price = 1;
@@ -942,7 +938,7 @@ function exportImage() {
   link.click();
 }
 
-document.querySelector('#loadPreset').addEventListener('click', () => applyRows(presetRows.map(([date, price]) => ({ date: String(date), price }))));
+document.querySelector('#loadPreset').addEventListener('click', () => applyStartYearFilter({ resetStartYear: true }));
 document.querySelector('#applyCsv').addEventListener('click', () => applyRows(parseCsv(elements.csvInput.value)));
 document.querySelector('#generateSynthetic').addEventListener('click', () => applyRows(generateSyntheticRows()));
 document.querySelector('#exportButton').addEventListener('click', exportImage);
