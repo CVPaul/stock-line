@@ -1,6 +1,7 @@
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse, quote
 from urllib.request import Request, urlopen
+import os
 import re
 
 
@@ -37,6 +38,7 @@ class StockLineHandler(SimpleHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    server = ThreadingHTTPServer(("0.0.0.0", 8000), StockLineHandler)
-    print("Serving Stock Line at http://localhost:8000")
+    port = int(os.environ.get("PORT", "8000"))
+    server = ThreadingHTTPServer(("0.0.0.0", port), StockLineHandler)
+    print(f"Serving Stock Line at http://localhost:{port}")
     server.serve_forever()
