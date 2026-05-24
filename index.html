@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>十万穿越投资曲线生成器</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="app-shell">
+      <section class="hero">
+        <div>
+          <p class="eyebrow">起始年份 · 10 万 · 如果买入</p>
+          <h1>十万穿越投资曲线生成器</h1>
+          <p class="subtitle">为短视频准备的发光走势跟随系统：输入股票名、初始金额和价格序列，自动生成“当年买入，现在值多少钱”的动态曲线。</p>
+        </div>
+        <div class="hero-card">
+          <span>最终资产</span>
+          <strong id="heroFinalValue">--</strong>
+          <small id="heroReturn">--</small>
+        </div>
+      </section>
+
+      <section class="controls glass-panel">
+        <label>
+          标的名称
+          <input id="assetName" value="英伟达 NVIDIA" />
+        </label>
+        <label>
+          初始投资额
+          <input id="initialInvestment" type="number" value="100000" min="1" step="10000" />
+        </label>
+        <label>
+          起始年份
+          <input id="startYear" type="number" value="2004" min="1900" max="2100" />
+        </label>
+        <button id="loadPreset" type="button">载入英伟达示例</button>
+        <button id="playButton" type="button">播放曲线</button>
+        <button id="exportButton" type="button">导出截图</button>
+        <button id="downloadVideo" type="button">下载视频</button>
+      </section>
+
+      <section class="chart-layout">
+        <article class="stage glass-panel" id="captureArea">
+          <div class="video-title">
+            <p>如果起始那年你用 <span id="titleMoney">10 万</span> 买了</p>
+            <h2 id="titleAsset">英伟达 NVIDIA</h2>
+            <p>现在大约会变成 <b id="titleFinal">--</b></p>
+          </div>
+          <canvas id="chartCanvas" width="1440" height="810" aria-label="投资增长曲线"></canvas>
+          <div class="ticker-card" id="tickerCard">
+            <span id="tickerDate">--</span>
+            <strong id="tickerValue">--</strong>
+            <small id="tickerPrice">--</small>
+          </div>
+        </article>
+
+        <aside class="data-panel glass-panel">
+          <h3>行情数据</h3>
+          <p>输入股票代码即可自动拉取 Yahoo Finance 公开月线数据，例如 <code>NVDA</code>、<code>AAPL</code>、<code>SPY</code>。</p>
+          <div class="symbol-row">
+            <input id="symbolInput" value="NVDA" aria-label="股票代码" />
+            <button id="fetchSymbol" type="button">拉取行情</button>
+          </div>
+          <div class="quick-symbols">
+            <button type="button" data-symbol="NVDA" data-name="英伟达 NVIDIA">NVDA</button>
+            <button type="button" data-symbol="AAPL" data-name="苹果 Apple">AAPL</button>
+            <button type="button" data-symbol="TSLA" data-name="特斯拉 Tesla">TSLA</button>
+            <button type="button" data-symbol="SPY" data-name="标普500 ETF">SPY</button>
+          </div>
+          <p class="data-status" id="dataStatus">正在加载默认最新行情；内置示例仅作为网络失败兜底。</p>
+          <div class="stats-grid">
+            <div><span>最大回撤</span><b id="statStartPrice">--</b></div>
+            <div><span>最新价</span><b id="statEndPrice">--</b></div>
+            <div><span>涨幅倍数</span><b id="statMultiple">--</b></div>
+            <div><span>年化收益</span><b id="statCagr">--</b></div>
+          </div>
+          <details class="advanced-section">
+            <summary>高级：手动 CSV / 模拟曲线</summary>
+            <p>CSV 格式：每行 <code>YYYY-MM,价格</code>、<code>年份,价格</code> 或 <code>日期,价格</code>。</p>
+            <textarea id="csvInput" spellcheck="false"></textarea>
+            <div class="data-actions">
+              <button id="applyCsv" type="button">应用 CSV</button>
+              <button id="generateSynthetic" type="button">生成模拟曲线</button>
+            </div>
+          </details>
+          <div class="episode-section">
+            <h3>100 期选题库</h3>
+            <p>放在底部备用：选择一期后会自动填入代码并拉取行情。</p>
+            <div class="episode-row">
+              <select id="episodeSelect" aria-label="选择期数"></select>
+            </div>
+            <div class="episode-actions">
+              <button id="prevEpisode" type="button">上一期</button>
+              <button id="randomEpisode" type="button">随机</button>
+              <button id="nextEpisode" type="button">下一期</button>
+            </div>
+          </div>
+        </aside>
+      </section>
+    </main>
+
+    <script src="app.js"></script>
+  </body>
+</html>
