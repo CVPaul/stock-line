@@ -148,14 +148,16 @@ button:nth-of-type(2) { background: linear-gradient(135deg, var(--pink), var(--g
 button:hover { transform: translateY(-1px); filter: brightness(1.08); }
 
 .chart-layout {
-  grid-template-columns: minmax(0, 1fr) 390px;
+  grid-template-columns: minmax(360px, 620px) 390px;
   align-items: start;
+  justify-content: center;
 }
 
 .stage {
   position: relative;
   overflow: hidden;
-  min-height: 680px;
+  width: 100%;
+  max-width: 620px;
   padding: 0;
   background: radial-gradient(circle at 50% 20%, rgba(39, 232, 255, 0.12), transparent 34rem), var(--panel-strong);
 }
@@ -186,7 +188,7 @@ canvas {
   display: block;
   width: 100%;
   height: auto;
-  aspect-ratio: 16 / 9;
+  aspect-ratio: 9 / 16;
 }
 
 .ticker-card {
@@ -288,4 +290,10 @@ canvas {
 @media (max-width: 1120px) {
   .hero, .chart-layout, .controls { grid-template-columns: 1fr; }
   .controls { align-items: stretch; }
+  .stage { margin: 0 auto; }
+}
+
+@media (max-width: 680px) {
+  .chart-layout { grid-template-columns: minmax(0, 1fr); }
+  .stage { max-width: min(100%, 460px); }
 }

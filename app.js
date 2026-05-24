@@ -353,12 +353,12 @@ function drawCurve(points, visibleCount) {
 }
 
 function getCamera(activePoint, width, height, currentProgress) {
-  const followZoom = currentProgress < 0.16 ? mix(1.28, 2.15, currentProgress / 0.16) : 2.15;
+  const followZoom = currentProgress < 0.16 ? mix(1.16, 1.82, currentProgress / 0.16) : 1.82;
   const revealStart = 0.96;
   const revealRatio = currentProgress > revealStart ? smoothStep((currentProgress - revealStart) / (1 - revealStart)) : 0;
   const zoom = mix(followZoom, 1, revealRatio);
-  const followOffsetX = width * 0.56 / followZoom - activePoint.x;
-  const followOffsetY = height * 0.52 / followZoom - activePoint.y;
+  const followOffsetX = width * 0.52 / followZoom - activePoint.x;
+  const followOffsetY = height * 0.46 / followZoom - activePoint.y;
   const offsetX = mix(followOffsetX, 0, revealRatio);
   const offsetY = mix(followOffsetY, 0, revealRatio);
   return { zoom, offsetX, offsetY, revealRatio };
@@ -403,20 +403,30 @@ function drawCanvasTitle(assetName, investment, currentValue, startDate) {
   const startYear = getDisplayYear(startDate);
   ctx.save();
   ctx.fillStyle = 'rgba(156,168,200,0.95)';
-  ctx.font = '34px Inter, sans-serif';
-  ctx.fillText(`如果 ${startYear} 年你用 ${formatMoneyInput(investment)} 买了`, 88, 88);
+  ctx.font = '38px Inter, sans-serif';
+  ctx.fillText(`如果 ${startYear} 年你用 ${formatMoneyInput(investment)} 买了`, 70, 110);
   ctx.fillStyle = '#f8fbff';
-  ctx.font = '900 86px Inter, sans-serif';
-  ctx.fillText(assetName || '某只股票', 88, 178);
+  ctx.font = '900 92px Inter, sans-serif';
+  drawFittedText(ctx, assetName || '某只股票', 70, 220, 940, 92, 48, 900);
   ctx.fillStyle = 'rgba(156,168,200,0.95)';
-  ctx.font = '34px Inter, sans-serif';
-  ctx.fillText('现在大约会变成', 88, 238);
+  ctx.font = '38px Inter, sans-serif';
+  ctx.fillText('现在大约会变成', 70, 306);
   ctx.fillStyle = '#5cff9d';
   ctx.shadowColor = '#5cff9d';
   ctx.shadowBlur = 24;
-  ctx.font = '900 54px Inter, sans-serif';
-  ctx.fillText(formatCurrency(currentValue), 388, 240);
+  ctx.font = '900 72px Inter, sans-serif';
+  drawFittedText(ctx, formatCurrency(currentValue), 410, 310, 600, 72, 44, 900);
   ctx.restore();
+}
+
+function drawFittedText(targetCtx, text, x, y, maxWidth, startSize, minSize, weight = 900) {
+  let fontSize = startSize;
+  do {
+    targetCtx.font = `${weight} ${fontSize}px Inter, sans-serif`;
+    if (targetCtx.measureText(text).width <= maxWidth || fontSize <= minSize) break;
+    fontSize -= 2;
+  } while (fontSize > minSize);
+  targetCtx.fillText(text, x, y);
 }
 
 function toScreenPoint(point, camera) {
@@ -468,14 +478,14 @@ function getStoryBeat(currentProgress, activeItem, investment, storyBeats) {
 
 function drawStoryCard(activeItem, investment, currentProgress, width, height, screenPoint, storyBeats) {
   const story = getStoryBeat(currentProgress, activeItem, investment, storyBeats);
-  const cardWidth = 500;
-  const cardHeight = 126;
+  const cardWidth = 560;
+  const cardHeight = 136;
   const preferredRight = screenPoint.x + 36;
   const preferredLeft = screenPoint.x - cardWidth - 36;
   const preferredTop = screenPoint.y - cardHeight - 36;
   const preferredBottom = screenPoint.y + 36;
   const x = preferredRight + cardWidth < width - 42 ? preferredRight : Math.max(42, preferredLeft);
-  const y = preferredTop > 286 ? preferredTop : Math.min(height - cardHeight - 42, preferredBottom);
+  const y = preferredTop > 350 ? preferredTop : Math.min(height - cardHeight - 430, preferredBottom);
   const anchorX = clamp(screenPoint.x, x + 28, x + cardWidth - 28);
   const anchorY = preferredTop > 286 ? y + cardHeight : y;
 
@@ -503,7 +513,60 @@ function drawStoryCard(activeItem, investment, currentProgress, width, height, s
   drawWrappedText(ctx, story.text, x + 26, y + 72, cardWidth - 52, 24, 2);
   ctx.fillStyle = '#27e8ff';
   ctx.font = '21px Inter, sans-serif';
-  ctx.fillText(story.footer, x + 26, y + 108);
+  ctx.fillText(story.footer, x + 26, y + 116);
+  ctx.restore();
+}
+
+function drawCanvasStats(activeItem, stats, width, height) {
+  const panelX = 58;
+  const panelY = height - 430;
+  const panelWidth = width - panelX * 2;
+  const cardGap = 18;
+  const cardWidth = (panelWidth - cardGap) / 2;
+  const cards = [
+    ['最大回撤', `${(stats.maxDrawdown * 100).toFixed(1)}%`, '#ffd166'],
+    ['当前价格', activeItem.price.toFixed(3), '#5cff9d'],
+    ['涨幅倍数', `${stats.activeMultiple.toFixed(1)}x`, '#5cff9d'],
+    ['当前年化', `${(stats.activeCagr * 100).toFixed(1)}%`, '#27e8ff']
+  ];
+
+  ctx.save();
+  ctx.fillStyle = 'rgba(8,13,29,0.84)';
+  ctx.strokeStyle = 'rgba(255,255,255,0.14)';
+  ctx.lineWidth = 2;
+  roundRect(panelX - 18, panelY - 34, panelWidth + 36, 390, 34);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = 'rgba(156,168,200,0.96)';
+  ctx.font = '28px Inter, sans-serif';
+  ctx.fillText('当前资产', panelX, panelY);
+  ctx.fillStyle = '#5cff9d';
+  ctx.shadowColor = '#5cff9d';
+  ctx.shadowBlur = 20;
+  drawFittedText(ctx, formatCurrency(activeItem.value), panelX, panelY + 78, panelWidth, 74, 46, 900);
+  ctx.shadowBlur = 0;
+
+  cards.forEach(([label, value, color], index) => {
+    const column = index % 2;
+    const row = Math.floor(index / 2);
+    const x = panelX + column * (cardWidth + cardGap);
+    const y = panelY + 118 + row * 118;
+    ctx.fillStyle = 'rgba(255,255,255,0.085)';
+    roundRect(x, y, cardWidth, 98, 22);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(156,168,200,0.95)';
+    ctx.font = '22px Inter, sans-serif';
+    ctx.fillText(label, x + 24, y + 35);
+    ctx.fillStyle = color;
+    drawFittedText(ctx, value, x + 24, y + 78, cardWidth - 48, 40, 28, 900);
+  });
+
+  ctx.fillStyle = '#27e8ff';
+  ctx.font = '24px Inter, sans-serif';
+  ctx.fillText(`时间点：${activeItem.date}`, panelX, height - 52);
   ctx.restore();
 }
 
@@ -530,7 +593,7 @@ function drawChart() {
   const { data, labelData, investment, startPrice, final, multiple, cagr, storyBeats } = getDerivedData();
   const width = elements.canvas.width;
   const height = elements.canvas.height;
-  const bounds = { left: 110, top: 250, width: width - 190, height: height - 360 };
+  const bounds = { left: 82, top: 430, width: width - 164, height: height - 900 };
   const minValue = Math.min(...data.map(item => item.value)) * 0.72;
   const maxValue = Math.max(...data.map(item => item.value)) * 1.22;
   const points = data.map((item, index) => pointFor(item, index, data, bounds, minValue, maxValue));
@@ -539,6 +602,7 @@ function drawChart() {
   const activeIndex = Math.min(data.length - 1, visibleCount - 1);
   const activePoint = points[activeIndex];
   const activeItem = data[activeIndex];
+  const stats = getActiveStats(data, investment, activeItem);
   const camera = getCamera(activePoint, width, height, progress);
   const screenPoint = toScreenPoint(activePoint, camera);
 
@@ -582,6 +646,7 @@ function drawChart() {
 
   drawCanvasTicker(activeItem, screenPoint, width);
   drawStoryCard(activeItem, investment, progress, width, height, screenPoint, storyBeats);
+  drawCanvasStats(activeItem, stats, width, height);
 
   updateText({ data, investment, startPrice, final, multiple, cagr, activeItem, activePoint: screenPoint });
 }
@@ -642,119 +707,17 @@ function play() {
 }
 
 function drawExportFrame(exportCtx, data, investment, activeItem, storyBeats, width, height) {
-  const stats = getActiveStats(data, investment, activeItem);
-  const chartX = 48;
-  const chartY = 112;
-  const chartWidth = 1368;
-  const chartHeight = 770;
-  const cardTop = chartY + 18;
-  const cardHeight = chartHeight;
-  const panelX = 1480;
-  const panelY = cardTop + 54;
-  const panelWidth = width - panelX - 64;
-  const story = getStoryBeat(progress, activeItem, investment, storyBeats);
-
   exportCtx.save();
-  const pageBg = exportCtx.createLinearGradient(0, 0, width, height);
-  pageBg.addColorStop(0, '#050713');
-  pageBg.addColorStop(0.48, '#101735');
-  pageBg.addColorStop(1, '#070814');
-  exportCtx.fillStyle = pageBg;
-  exportCtx.fillRect(0, 0, width, height);
-
-  const glowA = exportCtx.createRadialGradient(360, 120, 10, 360, 120, 620);
-  glowA.addColorStop(0, 'rgba(39,232,255,0.26)');
-  glowA.addColorStop(1, 'rgba(39,232,255,0)');
-  exportCtx.fillStyle = glowA;
-  exportCtx.fillRect(0, 0, width, height);
-
-  const glowB = exportCtx.createRadialGradient(1560, 260, 10, 1560, 260, 680);
-  glowB.addColorStop(0, 'rgba(255,61,242,0.20)');
-  glowB.addColorStop(1, 'rgba(255,61,242,0)');
-  exportCtx.fillStyle = glowB;
-  exportCtx.fillRect(0, 0, width, height);
-
-  exportCtx.strokeStyle = 'rgba(255,255,255,0.035)';
-  exportCtx.lineWidth = 1;
-  for (let x = 0; x <= width; x += 96) {
-    exportCtx.beginPath();
-    exportCtx.moveTo(x, 0);
-    exportCtx.lineTo(x, height);
-    exportCtx.stroke();
-  }
-  for (let y = 0; y <= height; y += 96) {
-    exportCtx.beginPath();
-    exportCtx.moveTo(0, y);
-    exportCtx.lineTo(width, y);
-    exportCtx.stroke();
-  }
-
-  exportCtx.fillStyle = 'rgba(156,168,200,0.95)';
-  exportCtx.font = '31px Inter, sans-serif';
-  exportCtx.fillText(`如果 ${getDisplayYear(data[0].date)} 年你用 ${formatMoneyInput(investment)} 买了`, chartX + 20, 62);
-  exportCtx.fillStyle = '#f8fbff';
-  exportCtx.font = '900 54px Inter, sans-serif';
-  exportCtx.fillText(elements.assetName.value || '某只股票', chartX + 20, 120);
-
-  roundRectFor(exportCtx, chartX, cardTop, chartWidth, cardHeight, 34);
-  exportCtx.fillStyle = 'rgba(255,255,255,0.055)';
-  exportCtx.fill();
-  exportCtx.strokeStyle = 'rgba(39,232,255,0.24)';
-  exportCtx.lineWidth = 2;
-  exportCtx.stroke();
-  exportCtx.drawImage(elements.canvas, 0, 0, 1440, 810, chartX + 18, chartY + 36, chartWidth - 36, chartHeight - 36);
-
-  roundRectFor(exportCtx, panelX - 28, cardTop, panelWidth + 56, cardHeight, 36);
-  exportCtx.fillStyle = 'rgba(8,13,29,0.86)';
-  exportCtx.fill();
-  exportCtx.strokeStyle = 'rgba(255,255,255,0.13)';
-  exportCtx.stroke();
-
-  exportCtx.fillStyle = 'rgba(156,168,200,0.95)';
-  exportCtx.font = '26px Inter, sans-serif';
-  exportCtx.fillText('当前资产', panelX, panelY);
-  exportCtx.fillStyle = '#5cff9d';
-  exportCtx.shadowColor = '#5cff9d';
-  exportCtx.shadowBlur = 18;
-  exportCtx.font = '900 62px Inter, sans-serif';
-  exportCtx.fillText(formatCurrency(activeItem.value), panelX, panelY + 72);
-  exportCtx.shadowBlur = 0;
-
-  const cards = [
-    ['最大回撤', `${(stats.maxDrawdown * 100).toFixed(1)}%`],
-    ['当前价格', activeItem.price.toFixed(3)],
-    ['涨幅倍数', `${stats.activeMultiple.toFixed(1)}x`],
-    ['当前年化', `${(stats.activeCagr * 100).toFixed(1)}%`]
-  ];
-
-  cards.forEach(([label, value], index) => {
-    const y = panelY + 150 + index * 138;
-    exportCtx.fillStyle = 'rgba(255,255,255,0.082)';
-    roundRectFor(exportCtx, panelX, y, panelWidth, 112, 24);
-    exportCtx.fill();
-    exportCtx.strokeStyle = 'rgba(255,255,255,0.12)';
-    exportCtx.stroke();
-    exportCtx.fillStyle = 'rgba(156,168,200,0.95)';
-    exportCtx.font = '24px Inter, sans-serif';
-    exportCtx.fillText(label, panelX + 28, y + 40);
-    exportCtx.fillStyle = label === '最大回撤' ? '#ffd166' : '#5cff9d';
-    exportCtx.font = '900 42px Inter, sans-serif';
-    exportCtx.fillText(value, panelX + 28, y + 90);
-  });
-
-  exportCtx.fillStyle = '#27e8ff';
-  exportCtx.font = '24px Inter, sans-serif';
-  exportCtx.fillText(`时间点：${activeItem.date}`, panelX, cardTop + cardHeight - 54);
-
-  const progressWidth = chartWidth + panelWidth + 92;
+  exportCtx.drawImage(elements.canvas, 0, 0, elements.canvas.width, elements.canvas.height, 0, 0, width, height);
+  const progressWidth = width - 116;
   exportCtx.fillStyle = 'rgba(255,255,255,0.12)';
-  roundRectFor(exportCtx, chartX, height - 48, progressWidth, 10, 8);
+  roundRectFor(exportCtx, 58, height - 24, progressWidth, 10, 8);
   exportCtx.fill();
-  const progressGradient = exportCtx.createLinearGradient(chartX, 0, chartX + progressWidth, 0);
+  const progressGradient = exportCtx.createLinearGradient(58, 0, 58 + progressWidth, 0);
   progressGradient.addColorStop(0, '#27e8ff');
   progressGradient.addColorStop(1, '#5cff9d');
   exportCtx.fillStyle = progressGradient;
-  roundRectFor(exportCtx, chartX, height - 48, progressWidth * progress, 10, 8);
+  roundRectFor(exportCtx, 58, height - 24, progressWidth * progress, 10, 8);
   exportCtx.fill();
   exportCtx.restore();
 }
@@ -794,8 +757,8 @@ async function downloadVideo() {
 
     const derived = getDerivedData();
     const exportCanvas = document.createElement('canvas');
-    exportCanvas.width = 1920;
-    exportCanvas.height = 1080;
+    exportCanvas.width = 1080;
+    exportCanvas.height = 1920;
     const exportCtx = exportCanvas.getContext('2d', { alpha: false });
     const stream = exportCanvas.captureStream(0);
     const [videoTrack] = stream.getVideoTracks();
