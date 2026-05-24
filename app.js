@@ -741,6 +741,21 @@ function wait(ms) {
   return new Promise(resolve => window.setTimeout(resolve, ms));
 }
 
+function getVideoFormat() {
+  const candidates = [
+    { mimeType: 'video/mp4;codecs="avc1.42E01E,mp4a.40.2"', extension: 'mp4', label: 'MP4' },
+    { mimeType: 'video/mp4;codecs="avc1.42E01E"', extension: 'mp4', label: 'MP4' },
+    { mimeType: 'video/mp4;codecs="avc1.4D401E"', extension: 'mp4', label: 'MP4' },
+    { mimeType: 'video/mp4;codecs="avc1.640028"', extension: 'mp4', label: 'MP4' },
+    { mimeType: 'video/mp4;codecs=h264', extension: 'mp4', label: 'MP4' },
+    { mimeType: 'video/mp4', extension: 'mp4', label: 'MP4' },
+    { mimeType: 'video/webm;codecs=vp9', extension: 'webm', label: 'WebM' },
+    { mimeType: 'video/webm;codecs=vp8', extension: 'webm', label: 'WebM' },
+    { mimeType: 'video/webm', extension: 'webm', label: 'WebM' }
+  ];
+  return candidates.find(candidate => MediaRecorder.isTypeSupported(candidate.mimeType));
+}
+
 async function downloadVideo() {
   if (!('MediaRecorder' in window)) {
     setDataStatus('当前浏览器不支持 MediaRecorder，建议使用 Chrome/Edge 下载视频。');
@@ -762,8 +777,9 @@ async function downloadVideo() {
     const exportCtx = exportCanvas.getContext('2d', { alpha: false });
     const stream = exportCanvas.captureStream(0);
     const [videoTrack] = stream.getVideoTracks();
-    const mimeType = MediaRecorder.isTypeSupported('video/webm;codecs=vp8') ? 'video/webm;codecs=vp8' : 'video/webm';
-    recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 6000000 });
+    const videoFormat = getVideoFormat();
+    if (!videoFormat) throw new Error('当前浏览器不支持 MP4/WebM 录制，建议使用最新版 Chrome 或 Edge。');
+    recorder = new MediaRecorder(stream, { mimeType: videoFormat.mimeType, videoBitsPerSecond: 6000000 });
     const chunks = [];
     recorder.ondataavailable = event => {
       if (event.data.size > 0) chunks.push(event.data);
@@ -804,15 +820,16 @@ async function downloadVideo() {
 
     if (recorder.state !== 'inactive') recorder.stop();
     await finished;
-    const blob = new Blob(chunks, { type: 'video/webm' });
+    const blob = new Blob(chunks, { type: videoFormat.mimeType });
     if (blob.size === 0) throw new Error('视频数据为空');
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `${elements.assetName.value || 'stock'}-investment-video.webm`;
+    link.download = `${elements.assetName.value || 'stock'}-investment-video.${videoFormat.extension}`;
     link.click();
     URL.revokeObjectURL(url);
-    setDataStatus('视频已生成并开始下载。');
+    const formatNote = videoFormat.extension === 'mp4' ? 'MP4 更适合直接上传抖音。' : '当前浏览器不支持直接录制 MP4，已回退为 WebM，可用剪映/格式工厂转 MP4 后上传抖音。';
+    setDataStatus(`${videoFormat.label} 视频已生成并开始下载。${formatNote}`);
   } catch (error) {
     setDataStatus(`视频生成失败：${error.message}`);
   } finally {
@@ -820,7 +837,7 @@ async function downloadVideo() {
     progress = 1;
     drawChart();
     button.disabled = false;
-    button.textContent = '下载视频';
+    button.textContent = '下载视频（MP4优先）';
   }
 }
 
