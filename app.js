@@ -238,6 +238,19 @@ function findFirstMultiple(data, investment, targetMultiple) {
   return data.find(item => item.value >= investment * targetMultiple);
 }
 
+function getMilestoneMultiples() {
+  return [1, 2, 10, 100, ...Array.from({ length: 9 }, (_, index) => (index + 2) * 100)];
+}
+
+function getMilestoneCopy(multiple, date) {
+  if (multiple === 1) return { title: '1 倍起点', text: `${date} 本金正式上车，故事从 1 倍开始。` };
+  if (multiple === 2) return { title: '首次翻倍', text: `${date} 账户第一次突破 2 倍。` };
+  if (multiple === 10) return { title: '10 倍时刻', text: `${date} 进入 10 倍区间，曲线开始不像普通存款。` };
+  if (multiple === 100) return { title: '100 倍拐点', text: `${date} 突破 100 倍，真正的指数感出现了。` };
+  if (multiple === 1000) return { title: '1000 倍封神', text: `${date} 突破 1000 倍，这已经是时代级别的复利故事。` };
+  return { title: `${multiple} 倍里程碑`, text: `${date} 账户突破 ${multiple} 倍，长期持有的威力继续放大。` };
+}
+
 function progressForDate(data, targetDate) {
   const index = data.findIndex(item => item.date === targetDate);
   return index < 0 ? 0 : index / Math.max(1, data.length - 1);
@@ -247,12 +260,9 @@ function buildStoryBeats(data, investment, finalMultiple) {
   const start = data[0];
   const final = data[data.length - 1];
   const worst = findMaxDrawdown(data);
-  const firstDouble = findFirstMultiple(data, investment, 2);
-  const firstTenBagger = findFirstMultiple(data, investment, 10);
-  const firstHundredBagger = findFirstMultiple(data, investment, 100);
   const beats = [{
     progress: 0,
-    title: '故事开始',
+    title: '1 倍起点',
     text: `${start.date} 买入，第一笔本金变成这条曲线的起点。`
   }];
 
@@ -263,9 +273,16 @@ function buildStoryBeats(data, investment, finalMultiple) {
       text: `最难时从高点回撤 ${(Math.abs(worst.drawdown) * 100).toFixed(0)}%，很多人会在这里下车。`
     });
   }
-  if (firstDouble) beats.push({ progress: progressForDate(data, firstDouble.date), title: '首次翻倍', text: `${firstDouble.date} 账户第一次突破 2 倍。` });
-  if (firstTenBagger) beats.push({ progress: progressForDate(data, firstTenBagger.date), title: '十倍时刻', text: `${firstTenBagger.date} 进入十倍区间，曲线开始不像普通存款。` });
-  if (firstHundredBagger) beats.push({ progress: progressForDate(data, firstHundredBagger.date), title: '百倍拐点', text: `${firstHundredBagger.date} 突破百倍，真正的指数感出现了。` });
+  getMilestoneMultiples().slice(1).forEach(multiple => {
+    const milestone = findFirstMultiple(data, investment, multiple);
+    if (!milestone) return;
+    const copy = getMilestoneCopy(multiple, milestone.date);
+    beats.push({
+      progress: progressForDate(data, milestone.date),
+      title: copy.title,
+      text: copy.text
+    });
+  });
   beats.push(
     { progress: 0.96, title: '镜头拉远', text: '全部月份跑完，整条长期曲线终于露出来。' },
     { progress: 0.99, title: '最终答案', text: `${final.date} 收官约 ${finalMultiple.toFixed(1)} 倍，关键是拿住整段。` }
