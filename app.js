@@ -38,6 +38,7 @@ const elements = {
   assetName: document.querySelector('#assetName'),
   initialInvestment: document.querySelector('#initialInvestment'),
   startYear: document.querySelector('#startYear'),
+  stockNameSelect: document.querySelector('#stockNameSelect'),
   episodeSelect: document.querySelector('#episodeSelect'),
   symbolInput: document.querySelector('#symbolInput'),
   dataStatus: document.querySelector('#dataStatus'),
@@ -629,8 +630,10 @@ function drawExportFrame(exportCtx, data, investment, activeItem, storyBeats, wi
   const chartY = 112;
   const chartWidth = 1368;
   const chartHeight = 770;
+  const cardTop = chartY + 18;
+  const cardHeight = chartHeight;
   const panelX = 1480;
-  const panelY = 118;
+  const panelY = cardTop + 54;
   const panelWidth = width - panelX - 64;
   const story = getStoryBeat(progress, activeItem, investment, storyBeats);
 
@@ -676,7 +679,7 @@ function drawExportFrame(exportCtx, data, investment, activeItem, storyBeats, wi
   exportCtx.font = '900 54px Inter, sans-serif';
   exportCtx.fillText(elements.assetName.value || '某只股票', chartX + 20, 120);
 
-  roundRectFor(exportCtx, chartX, chartY + 18, chartWidth, chartHeight, 34);
+  roundRectFor(exportCtx, chartX, cardTop, chartWidth, cardHeight, 34);
   exportCtx.fillStyle = 'rgba(255,255,255,0.055)';
   exportCtx.fill();
   exportCtx.strokeStyle = 'rgba(39,232,255,0.24)';
@@ -684,7 +687,7 @@ function drawExportFrame(exportCtx, data, investment, activeItem, storyBeats, wi
   exportCtx.stroke();
   exportCtx.drawImage(elements.canvas, 0, 0, 1440, 810, chartX + 18, chartY + 36, chartWidth - 36, chartHeight - 36);
 
-  roundRectFor(exportCtx, panelX - 28, 64, panelWidth + 56, 826, 36);
+  roundRectFor(exportCtx, panelX - 28, cardTop, panelWidth + 56, cardHeight, 36);
   exportCtx.fillStyle = 'rgba(8,13,29,0.86)';
   exportCtx.fill();
   exportCtx.strokeStyle = 'rgba(255,255,255,0.13)';
@@ -724,7 +727,7 @@ function drawExportFrame(exportCtx, data, investment, activeItem, storyBeats, wi
 
   exportCtx.fillStyle = '#27e8ff';
   exportCtx.font = '24px Inter, sans-serif';
-  exportCtx.fillText(`时间点：${activeItem.date}`, panelX, 818);
+  exportCtx.fillText(`时间点：${activeItem.date}`, panelX, cardTop + cardHeight - 54);
 
   const progressWidth = chartWidth + panelWidth + 92;
   exportCtx.fillStyle = 'rgba(255,255,255,0.12)';
@@ -872,7 +875,9 @@ async function fetchSymbolData(symbol, displayName) {
     const parsedRows = parseYahooChart(text);
     if (parsedRows.length < 2) throw new Error('没有解析到足够的历史价格');
 
-    elements.assetName.value = displayName || normalizedSymbol.toUpperCase();
+    const matchedEpisode = episodeLibrary.find(item => item.symbol === normalizedSymbol);
+    if (matchedEpisode) syncStockSelectBySymbol(normalizedSymbol);
+    elements.assetName.value = displayName || matchedEpisode?.name || normalizedSymbol.toUpperCase();
     applyRows(parsedRows);
     setDataStatus(`已载入 ${normalizedSymbol}：${parsedRows[0].date} - ${parsedRows[parsedRows.length - 1].date}，共 ${parsedRows.length} 个月度点。`);
   } catch (error) {
@@ -888,12 +893,35 @@ function renderEpisodeOptions() {
   elements.episodeSelect.value = String(currentEpisodeIndex);
 }
 
-function loadEpisode(index) {
-  currentEpisodeIndex = (index + episodeLibrary.length) % episodeLibrary.length;
+function renderStockNameOptions() {
+  elements.stockNameSelect.innerHTML = episodeLibrary.map(item => (
+    `<option value="${item.episode - 1}" data-symbol="${item.symbol}" data-name="${item.name}">${item.name} · ${item.symbol}</option>`
+  )).join('');
+  elements.stockNameSelect.value = String(currentEpisodeIndex);
+}
+
+function syncSelectedStock(index) {
+  const normalizedIndex = (index + episodeLibrary.length) % episodeLibrary.length;
+  currentEpisodeIndex = normalizedIndex;
   const episode = getCurrentEpisode();
-  elements.episodeSelect.value = String(currentEpisodeIndex);
+  elements.episodeSelect.value = String(normalizedIndex);
+  elements.stockNameSelect.value = String(normalizedIndex);
   elements.symbolInput.value = episode.symbol;
   elements.assetName.value = episode.name;
+  return episode;
+}
+
+function syncStockSelectBySymbol(symbol) {
+  const normalizedSymbol = symbol.trim().toUpperCase();
+  const index = episodeLibrary.findIndex(item => item.symbol === normalizedSymbol);
+  if (index < 0) return;
+  currentEpisodeIndex = index;
+  elements.episodeSelect.value = String(index);
+  elements.stockNameSelect.value = String(index);
+}
+
+function loadEpisode(index) {
+  const episode = syncSelectedStock(index);
   fetchSymbolData(episode.symbol, episode.name);
 }
 
@@ -927,9 +955,11 @@ document.querySelector('#prevEpisode').addEventListener('click', () => loadEpiso
 document.querySelector('#nextEpisode').addEventListener('click', () => loadEpisode(currentEpisodeIndex + 1));
 document.querySelector('#randomEpisode').addEventListener('click', () => loadEpisode(Math.floor(Math.random() * episodeLibrary.length)));
 elements.episodeSelect.addEventListener('change', () => loadEpisode(Number(elements.episodeSelect.value)));
+elements.stockNameSelect.addEventListener('change', () => loadEpisode(Number(elements.stockNameSelect.value)));
 document.querySelectorAll('[data-symbol]').forEach(button => {
   button.addEventListener('click', () => {
     elements.symbolInput.value = button.dataset.symbol;
+    syncStockSelectBySymbol(button.dataset.symbol);
     fetchSymbolData(button.dataset.symbol, button.dataset.name);
   });
 });
@@ -939,4 +969,5 @@ elements.startYear.addEventListener('input', () => applyStartYearFilter());
 window.addEventListener('resize', drawChart);
 
 renderEpisodeOptions();
+renderStockNameOptions();
 loadEpisode(0);

@@ -210,7 +210,7 @@ canvas {
 .data-panel p { color: var(--muted); line-height: 1.6; }
 .data-actions, .symbol-row { grid-template-columns: 1fr auto; }
 
-.symbol-row, .quick-symbols, .episode-row, .episode-actions {
+.symbol-row, .quick-symbols, .episode-row, .episode-actions, .stock-select-row {
   display: grid;
   gap: 10px;
   margin: 14px 0;

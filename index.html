@@ -57,7 +57,11 @@
 
         <aside class="data-panel glass-panel">
           <h3>行情数据</h3>
-          <p>输入股票代码即可自动拉取 Yahoo Finance 公开月线数据，例如 <code>NVDA</code>、<code>AAPL</code>、<code>SPY</code>。</p>
+          <p>可以直接按中文名称选择股票，或手动输入 Yahoo Finance 代码，例如 <code>NVDA</code>、<code>AAPL</code>、<code>SPY</code>。</p>
+          <label class="stock-select-row" for="stockNameSelect">
+            下一期股票
+            <select id="stockNameSelect" aria-label="按中文名称选择股票"></select>
+          </label>
           <div class="symbol-row">
             <input id="symbolInput" value="NVDA" aria-label="股票代码" />
             <button id="fetchSymbol" type="button">拉取行情</button>
