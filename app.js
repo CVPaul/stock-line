@@ -2,6 +2,7 @@ const episodeLibrary = [
   ['NVDA', '英伟达 NVIDIA'], ['AAPL', '苹果 Apple'], ['MSFT', '微软 Microsoft'], ['AMZN', '亚马逊 Amazon'],
   ['GOOGL', '谷歌 Alphabet'], ['META', 'Meta Platforms'], ['TSLA', '特斯拉 Tesla'], ['NFLX', '奈飞 Netflix'],
   ['AMD', 'AMD 超威半导体'], ['INTC', '英特尔 Intel'], ['AVGO', '博通 Broadcom'], ['QCOM', '高通 Qualcomm'],
+  ['SNDK', '闪迪 SanDisk'],
   ['ORCL', '甲骨文 Oracle'], ['CRM', 'Salesforce'], ['ADBE', 'Adobe'], ['IBM', 'IBM'],
   ['CSCO', '思科 Cisco'], ['TXN', '德州仪器 TI'], ['MU', '美光 Micron'], ['AMAT', '应用材料 Applied Materials'],
   ['TSM', '台积电 TSMC'], ['ASML', '阿斯麦 ASML'], ['SHOP', 'Shopify'], ['UBER', 'Uber'],
@@ -61,6 +62,7 @@ let progress = 1;
 let currentEpisodeIndex = 0;
 const samplesPerSegment = 18;
 const defaultPlaybackDuration = 14000;
+const finalVideoHoldDuration = 2200;
 
 function formatCurrency(value) {
   if (value >= 100000000) return `${(value / 100000000).toFixed(2)} 亿`;
@@ -88,6 +90,8 @@ function parseCsv(text) {
 
 function parseYahooChart(jsonText) {
   const payload = JSON.parse(jsonText);
+  const error = payload.chart?.error;
+  if (error) throw new Error(error.description || error.code || 'Yahoo 返回错误');
   const result = payload.chart?.result?.[0];
   const timestamps = result?.timestamp || [];
   const quote = result?.indicators?.adjclose?.[0]?.adjclose || result?.indicators?.quote?.[0]?.close || [];
@@ -786,15 +790,17 @@ async function downloadVideo() {
     recorder.start();
     const fps = 24;
     const totalFrames = Math.round(defaultPlaybackDuration / 1000 * fps);
+    const holdFrames = Math.round(finalVideoHoldDuration / 1000 * fps);
+    const recordingFrames = totalFrames + holdFrames;
     const frameDuration = 1000 / fps;
     button.textContent = '录制中 0%';
 
     timeoutId = window.setTimeout(() => {
       if (recorder && recorder.state !== 'inactive') recorder.stop();
-    }, defaultPlaybackDuration + 10000);
+    }, defaultPlaybackDuration + finalVideoHoldDuration + 10000);
 
-    for (let frame = 0; frame <= totalFrames; frame += 1) {
-      progress = frame / totalFrames;
+    for (let frame = 0; frame <= recordingFrames; frame += 1) {
+      progress = Math.min(1, frame / totalFrames);
       drawChart();
       const curveProgress = progress < 1 ? smoothStep(progress) : 1;
       const activeIndex = Math.min(derived.data.length - 1, Math.max(1, Math.ceil(curveProgress * derived.data.length) - 1));
@@ -802,9 +808,9 @@ async function downloadVideo() {
       drawExportFrame(exportCtx, derived.data, derived.investment, activeItem, derived.storyBeats, exportCanvas.width, exportCanvas.height);
       if (videoTrack.requestFrame) videoTrack.requestFrame();
       if (frame % 12 === 0) {
-        const percent = Math.round(frame / totalFrames * 100);
+        const percent = Math.round(frame / recordingFrames * 100);
         button.textContent = `录制中 ${percent}%`;
-        setDataStatus(`正在生成视频：${percent}%`);
+        setDataStatus(progress >= 1 ? `最终画面停留中：${percent}%` : `正在生成视频：${percent}%`);
         await waitForNextFrame();
       }
       await wait(frameDuration);
@@ -856,8 +862,13 @@ function setDataStatus(message) {
 async function fetchSymbolData(symbol, displayName) {
   const normalizedSymbol = symbol.trim().toUpperCase();
   if (!normalizedSymbol) return;
+  const fetchButton = document.querySelector('#fetchSymbol');
 
   setDataStatus(`正在拉取 ${normalizedSymbol} 的公开行情数据...`);
+  if (fetchButton) {
+    fetchButton.disabled = true;
+    fetchButton.textContent = '拉取中...';
+  }
   try {
     const yahooUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(normalizedSymbol)}?range=max&interval=1mo&events=history&includeAdjustedClose=true`;
     const text = await fetchTextWithCorsFallback(yahooUrl);
@@ -866,12 +877,18 @@ async function fetchSymbolData(symbol, displayName) {
 
     const matchedEpisode = episodeLibrary.find(item => item.symbol === normalizedSymbol);
     if (matchedEpisode) syncStockSelectBySymbol(normalizedSymbol);
+    elements.symbolInput.value = normalizedSymbol;
     elements.assetName.value = displayName || matchedEpisode?.name || normalizedSymbol.toUpperCase();
     applyRows(parsedRows);
     setDataStatus(`已载入 ${normalizedSymbol}：${parsedRows[0].date} - ${parsedRows[parsedRows.length - 1].date}，共 ${parsedRows.length} 个月度点。`);
   } catch (error) {
-    setDataStatus(`拉取失败：${error.message}。可检查代码，例如 NVDA、AAPL、SPY；也可粘贴 CSV。`);
+    setDataStatus(`拉取 ${normalizedSymbol} 失败：${error.message}。请确认 Yahoo Finance 是否支持该代码；例如美股直接输入 SNDK，港股常见格式为 0700.HK。`);
     drawChart();
+  } finally {
+    if (fetchButton) {
+      fetchButton.disabled = false;
+      fetchButton.textContent = '拉取行情';
+    }
   }
 }
 
@@ -944,6 +961,12 @@ document.querySelector('#generateSynthetic').addEventListener('click', () => app
 document.querySelector('#exportButton').addEventListener('click', exportImage);
 document.querySelector('#downloadVideo').addEventListener('click', downloadVideo);
 document.querySelector('#fetchSymbol').addEventListener('click', () => fetchSymbolData(elements.symbolInput.value));
+elements.symbolInput.addEventListener('keydown', event => {
+  if (event.key === 'Enter') fetchSymbolData(elements.symbolInput.value);
+});
+elements.symbolInput.addEventListener('input', () => {
+  elements.symbolInput.value = elements.symbolInput.value.trim().toUpperCase();
+});
 document.querySelector('#prevEpisode').addEventListener('click', () => loadEpisode(currentEpisodeIndex - 1));
 document.querySelector('#nextEpisode').addEventListener('click', () => loadEpisode(currentEpisodeIndex + 1));
 document.querySelector('#randomEpisode').addEventListener('click', () => loadEpisode(Math.floor(Math.random() * episodeLibrary.length)));
